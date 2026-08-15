@@ -35,6 +35,59 @@ export const Route = createFileRoute("/_admin/admin/exam-analyzer/$id")({
   component: ExamAnalysisView,
 });
 
+/** Normalizes any AI-returned value into a clean string list. */
+function toList(value: unknown): string[] {
+  if (value == null) return [];
+  if (Array.isArray(value)) {
+    return value
+      .map((v) =>
+        typeof v === "string"
+          ? v
+          : typeof v === "number" || typeof v === "boolean"
+            ? String(v)
+            : v && typeof v === "object"
+              ? String(
+                  (v as Record<string, unknown>).text ??
+                    (v as Record<string, unknown>).question ??
+                    (v as Record<string, unknown>).item ??
+                    JSON.stringify(v),
+                )
+              : "",
+      )
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.toLowerCase() !== "none" && s.toLowerCase() !== "n/a");
+  }
+  if (typeof value === "string") {
+    const s = value.trim();
+    if (!s || s.toLowerCase() === "none" || s.toLowerCase() === "n/a") return [];
+    return [s];
+  }
+  if (typeof value === "object") return toList(Object.values(value as Record<string, unknown>));
+  return [String(value)];
+}
+
+/** Normalizes Bloom's taxonomy into a chartable array. */
+function toBlooms(value: unknown): Array<{ level: string; percentage: number; notes?: string }> {
+  const raw = Array.isArray(value)
+    ? value
+    : value && typeof value === "object"
+      ? Object.entries(value as Record<string, unknown>).map(([level, percentage]) => ({
+          level,
+          percentage,
+        }))
+      : [];
+  return raw
+    .map((b) => {
+      const o = (b ?? {}) as Record<string, unknown>;
+      return {
+        level: String(o.level ?? o.name ?? ""),
+        percentage: Number(o.percentage ?? o.value ?? 0) || 0,
+        notes: typeof o.notes === "string" ? o.notes : undefined,
+      };
+    })
+    .filter((b) => b.level.length > 0);
+}
+
 function ExamAnalysisView() {
   const { id } = useParams({ from: "/_admin/admin/exam-analyzer/$id" });
   const [opening, setOpening] = useState(false);
