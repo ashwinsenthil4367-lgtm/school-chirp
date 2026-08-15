@@ -35,6 +35,59 @@ export const Route = createFileRoute("/_admin/admin/exam-analyzer/$id")({
   component: ExamAnalysisView,
 });
 
+/** Normalizes any AI-returned value into a clean string list. */
+function toList(value: unknown): string[] {
+  if (value == null) return [];
+  if (Array.isArray(value)) {
+    return value
+      .map((v) =>
+        typeof v === "string"
+          ? v
+          : typeof v === "number" || typeof v === "boolean"
+            ? String(v)
+            : v && typeof v === "object"
+              ? String(
+                  (v as Record<string, unknown>).text ??
+                    (v as Record<string, unknown>).question ??
+                    (v as Record<string, unknown>).item ??
+                    JSON.stringify(v),
+                )
+              : "",
+      )
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && s.toLowerCase() !== "none" && s.toLowerCase() !== "n/a");
+  }
+  if (typeof value === "string") {
+    const s = value.trim();
+    if (!s || s.toLowerCase() === "none" || s.toLowerCase() === "n/a") return [];
+    return [s];
+  }
+  if (typeof value === "object") return toList(Object.values(value as Record<string, unknown>));
+  return [String(value)];
+}
+
+/** Normalizes Bloom's taxonomy into a chartable array. */
+function toBlooms(value: unknown): Array<{ level: string; percentage: number; notes?: string }> {
+  const raw = Array.isArray(value)
+    ? value
+    : value && typeof value === "object"
+      ? Object.entries(value as Record<string, unknown>).map(([level, percentage]) => ({
+          level,
+          percentage,
+        }))
+      : [];
+  return raw
+    .map((b) => {
+      const o = (b ?? {}) as Record<string, unknown>;
+      return {
+        level: String(o.level ?? o.name ?? ""),
+        percentage: Number(o.percentage ?? o.value ?? 0) || 0,
+        notes: typeof o.notes === "string" ? o.notes : undefined,
+      };
+    })
+    .filter((b) => b.level.length > 0);
+}
+
 function ExamAnalysisView() {
   const { id } = useParams({ from: "/_admin/admin/exam-analyzer/$id" });
   const [opening, setOpening] = useState(false);
@@ -70,6 +123,14 @@ function ExamAnalysisView() {
 
   const analysis = (data.analysis ?? {}) as ExamAnalysis;
   const score = Number(analysis.overall_quality_score ?? 0);
+  // The AI occasionally returns a single string (or object) where an array is expected.
+  const strengths = toList(analysis.strengths);
+  const weaknesses = toList(analysis.weaknesses);
+  const topicsCovered = toList(analysis.topics_covered);
+  const missingConcepts = toList(analysis.missing_concepts);
+  const suggestions = toList(analysis.suggestions);
+  const repeatedQuestions = toList(analysis.repeated_questions);
+  const blooms = toBlooms(analysis.blooms_taxonomy);
   const scoreColor =
     score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-red-600";
   const scoreBg =
@@ -131,16 +192,16 @@ function ExamAnalysisView() {
     addLine("Summary", 12, true, 6);
     addLine(analysis.summary ?? "-", 11, false, 10);
 
-    section("Strengths", analysis.strengths);
-    section("Weaknesses", analysis.weaknesses);
-    section("Topics Covered", analysis.topics_covered);
-    section("Missing Important Concepts", analysis.missing_concepts);
-    section("Suggestions for Improvement", analysis.suggestions);
-    section("Repeated Questions", analysis.repeated_questions);
+    section("Strengths", strengths);
+    section("Weaknesses", weaknesses);
+    section("Topics Covered", topicsCovered);
+    section("Missing Important Concepts", missingConcepts);
+    section("Suggestions for Improvement", suggestions);
+    section("Repeated Questions", repeatedQuestions);
 
-    if (analysis.blooms_taxonomy?.length) {
+    if (blooms.length) {
       addLine("Bloom's Taxonomy Distribution", 12, true, 6);
-      analysis.blooms_taxonomy.forEach((b) =>
+      blooms.forEach((b) =>
         addLine(`• ${b.level}: ${b.percentage}%${b.notes ? ` — ${b.notes}` : ""}`, 11),
       );
       y += 6;
@@ -158,7 +219,7 @@ function ExamAnalysisView() {
     doc.save(`analysis-${data.subject}-${data.class_name}.pdf`.replace(/\s+/g, "_"));
   };
 
-  const chartData = (analysis.blooms_taxonomy ?? []).map((b) => ({
+  const chartData = blooms.map((b) => ({
     name: b.level,
     value: Number(b.percentage) || 0,
   }));
@@ -263,12 +324,12 @@ function ExamAnalysisView() {
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <ListCard title="Strengths" icon={CheckCircle2} tone="emerald" items={analysis.strengths} />
-        <ListCard title="Weaknesses" icon={AlertTriangle} tone="amber" items={analysis.weaknesses} />
-        <ListCard title="Topics Covered" icon={BookOpen} tone="blue" items={analysis.topics_covered} />
-        <ListCard title="Missing Concepts" icon={AlertTriangle} tone="red" items={analysis.missing_concepts} />
-        <ListCard title="Suggestions" icon={Lightbulb} tone="violet" items={analysis.suggestions} />
-        <ListCard title="Repeated Questions" icon={RefreshCw} tone="slate" items={analysis.repeated_questions} />
+        <ListCard title="Strengths" icon={CheckCircle2} tone="emerald" items={strengths} />
+        <ListCard title="Weaknesses" icon={AlertTriangle} tone="amber" items={weaknesses} />
+        <ListCard title="Topics Covered" icon={BookOpen} tone="blue" items={topicsCovered} />
+        <ListCard title="Missing Concepts" icon={AlertTriangle} tone="red" items={missingConcepts} />
+        <ListCard title="Suggestions" icon={Lightbulb} tone="violet" items={suggestions} />
+        <ListCard title="Repeated Questions" icon={RefreshCw} tone="slate" items={repeatedQuestions} />
       </div>
 
       <div className="mt-6 rounded-xl border border-border bg-card p-6">
@@ -313,6 +374,7 @@ function ListCard({
   tone: keyof typeof toneClasses;
   items?: string[];
 }) {
+  const list = Array.isArray(items) ? items : items ? [String(items)] : [];
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="mb-3 flex items-center gap-2">
@@ -323,9 +385,9 @@ function ListCard({
         </span>
         <h3 className="font-semibold">{title}</h3>
       </div>
-      {items && items.length > 0 ? (
+      {list.length > 0 ? (
         <ul className="space-y-1.5 text-sm">
-          {items.map((it, i) => (
+          {list.map((it, i) => (
             <li key={i} className="flex gap-2">
               <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
               <span>{it}</span>
