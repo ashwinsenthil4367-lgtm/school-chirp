@@ -374,6 +374,7 @@ function ListCard({
   tone: keyof typeof toneClasses;
   items?: string[];
 }) {
+  const list = Array.isArray(items) ? items : items ? [String(items)] : [];
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <div className="mb-3 flex items-center gap-2">
@@ -384,9 +385,9 @@ function ListCard({
         </span>
         <h3 className="font-semibold">{title}</h3>
       </div>
-      {items && items.length > 0 ? (
+      {list.length > 0 ? (
         <ul className="space-y-1.5 text-sm">
-          {items.map((it, i) => (
+          {list.map((it, i) => (
             <li key={i} className="flex gap-2">
               <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
               <span>{it}</span>
