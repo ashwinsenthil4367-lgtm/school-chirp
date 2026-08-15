@@ -27,7 +27,7 @@ function PrincipalSettings() {
 
   if (auth.isLoading) return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
   if (!auth.data?.authed) {
-    void navigate({ to: "/principal" });
+    void navigate({ to: "/principal", replace: true });
     return null;
   }
 
