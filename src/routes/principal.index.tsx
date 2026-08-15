@@ -27,7 +27,7 @@ function PrincipalLogin() {
     try {
       const res = await login({ data: { password } });
       if (res.ok) {
-        await navigate({ to: "/principal/dashboard" });
+        await navigate({ to: "/principal/dashboard", replace: true });
       } else {
         setErr("Incorrect password");
       }

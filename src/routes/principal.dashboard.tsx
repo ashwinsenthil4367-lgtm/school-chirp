@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, LogOut, Search, Settings, Trash2 } from "lucide-react";
@@ -28,7 +28,33 @@ function PrincipalDashboard() {
   const del = useServerFn(deleteSupportRequest);
   const logout = useServerFn(principalLogout);
 
-  const auth = useQuery({ queryKey: ["principal-status"], queryFn: () => status(), staleTime: 60_000 });
+  const auth = useQuery({
+    queryKey: ["principal-status"],
+    queryFn: () => status(),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+  });
+
+  // Re-verify session when the page is restored from browser back/forward cache
+  useEffect(() => {
+    const revalidate = () => void auth.refetch();
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) revalidate();
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") revalidate();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", revalidate);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", revalidate);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [auth]);
   const { data: rows = [], isLoading, error } = useQuery({
     queryKey: ["support-requests"],
     queryFn: () => list(),
@@ -51,9 +77,11 @@ function PrincipalDashboard() {
   const grades = useMemo(() => Array.from(new Set(rows.map((r) => r.grade))).sort(), [rows]);
   const sections = useMemo(() => Array.from(new Set(rows.map((r) => r.section))).sort(), [rows]);
 
-  if (auth.isLoading) return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
+  if (auth.isLoading || auth.isFetching && !auth.data) {
+    return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
+  }
   if (!auth.data?.authed) {
-    void navigate({ to: "/principal" });
+    void navigate({ to: "/principal", replace: true });
     return null;
   }
 
