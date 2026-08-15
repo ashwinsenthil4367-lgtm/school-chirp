@@ -77,7 +77,7 @@ function PrincipalDashboard() {
   const grades = useMemo(() => Array.from(new Set(rows.map((r) => r.grade))).sort(), [rows]);
   const sections = useMemo(() => Array.from(new Set(rows.map((r) => r.section))).sort(), [rows]);
 
-  if (auth.isLoading || auth.isFetching && !auth.data) {
+  if (auth.isLoading || (auth.isFetching && !auth.data)) {
     return <div className="p-8 text-sm text-muted-foreground">Loading...</div>;
   }
   if (!auth.data?.authed) {
@@ -107,7 +107,7 @@ function PrincipalDashboard() {
   const onLogout = async () => {
     await logout();
     qc.clear();
-    await navigate({ to: "/principal" });
+    await navigate({ to: "/principal", replace: true });
   };
 
   return (
