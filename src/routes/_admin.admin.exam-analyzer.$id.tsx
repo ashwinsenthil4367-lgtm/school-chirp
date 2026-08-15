@@ -70,6 +70,14 @@ function ExamAnalysisView() {
 
   const analysis = (data.analysis ?? {}) as ExamAnalysis;
   const score = Number(analysis.overall_quality_score ?? 0);
+  // The AI occasionally returns a single string (or object) where an array is expected.
+  const strengths = toList(analysis.strengths);
+  const weaknesses = toList(analysis.weaknesses);
+  const topicsCovered = toList(analysis.topics_covered);
+  const missingConcepts = toList(analysis.missing_concepts);
+  const suggestions = toList(analysis.suggestions);
+  const repeatedQuestions = toList(analysis.repeated_questions);
+  const blooms = toBlooms(analysis.blooms_taxonomy);
   const scoreColor =
     score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-600" : "text-red-600";
   const scoreBg =
