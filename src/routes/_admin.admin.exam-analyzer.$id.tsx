@@ -192,16 +192,16 @@ function ExamAnalysisView() {
     addLine("Summary", 12, true, 6);
     addLine(analysis.summary ?? "-", 11, false, 10);
 
-    section("Strengths", analysis.strengths);
-    section("Weaknesses", analysis.weaknesses);
-    section("Topics Covered", analysis.topics_covered);
-    section("Missing Important Concepts", analysis.missing_concepts);
-    section("Suggestions for Improvement", analysis.suggestions);
-    section("Repeated Questions", analysis.repeated_questions);
+    section("Strengths", strengths);
+    section("Weaknesses", weaknesses);
+    section("Topics Covered", topicsCovered);
+    section("Missing Important Concepts", missingConcepts);
+    section("Suggestions for Improvement", suggestions);
+    section("Repeated Questions", repeatedQuestions);
 
-    if (analysis.blooms_taxonomy?.length) {
+    if (blooms.length) {
       addLine("Bloom's Taxonomy Distribution", 12, true, 6);
-      analysis.blooms_taxonomy.forEach((b) =>
+      blooms.forEach((b) =>
         addLine(`• ${b.level}: ${b.percentage}%${b.notes ? ` — ${b.notes}` : ""}`, 11),
       );
       y += 6;
@@ -219,7 +219,7 @@ function ExamAnalysisView() {
     doc.save(`analysis-${data.subject}-${data.class_name}.pdf`.replace(/\s+/g, "_"));
   };
 
-  const chartData = (analysis.blooms_taxonomy ?? []).map((b) => ({
+  const chartData = blooms.map((b) => ({
     name: b.level,
     value: Number(b.percentage) || 0,
   }));
@@ -324,12 +324,12 @@ function ExamAnalysisView() {
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <ListCard title="Strengths" icon={CheckCircle2} tone="emerald" items={analysis.strengths} />
-        <ListCard title="Weaknesses" icon={AlertTriangle} tone="amber" items={analysis.weaknesses} />
-        <ListCard title="Topics Covered" icon={BookOpen} tone="blue" items={analysis.topics_covered} />
-        <ListCard title="Missing Concepts" icon={AlertTriangle} tone="red" items={analysis.missing_concepts} />
-        <ListCard title="Suggestions" icon={Lightbulb} tone="violet" items={analysis.suggestions} />
-        <ListCard title="Repeated Questions" icon={RefreshCw} tone="slate" items={analysis.repeated_questions} />
+        <ListCard title="Strengths" icon={CheckCircle2} tone="emerald" items={strengths} />
+        <ListCard title="Weaknesses" icon={AlertTriangle} tone="amber" items={weaknesses} />
+        <ListCard title="Topics Covered" icon={BookOpen} tone="blue" items={topicsCovered} />
+        <ListCard title="Missing Concepts" icon={AlertTriangle} tone="red" items={missingConcepts} />
+        <ListCard title="Suggestions" icon={Lightbulb} tone="violet" items={suggestions} />
+        <ListCard title="Repeated Questions" icon={RefreshCw} tone="slate" items={repeatedQuestions} />
       </div>
 
       <div className="mt-6 rounded-xl border border-border bg-card p-6">
