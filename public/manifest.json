@@ -1,5 +1,5 @@
 {
-  "name": "School Notice Board",
+  "name": "Notices",
   "short_name": "Notices",
   "description": "Stay updated with school announcements, exam schedules, holidays, circulars and emergency notices.",
   "start_url": "/",
@@ -8,7 +8,10 @@
   "orientation": "portrait",
   "background_color": "#ffffff",
   "theme_color": "#1547B1",
-  "categories": ["education", "news"],
+  "categories": [
+    "education",
+    "news"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
