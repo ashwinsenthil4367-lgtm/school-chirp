@@ -1,0 +1,1 @@
+DROP FUNCTION IF EXISTS public.check_ai_rate_limit(TEXT, INT, INT);
